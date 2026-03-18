@@ -13,6 +13,7 @@ public class TerminalBuffer {
 
     private int cursorCol = 0;
     private int cursorRow = 0;
+    private CellAttributes currentAttributes = CellAttributes.DEFAULT;
 
     public TerminalBuffer(int width, int height, int maxScrollback) {
         if (width <= 0) throw new IllegalArgumentException("width must be > 0");
@@ -47,6 +48,14 @@ public class TerminalBuffer {
     public void moveCursorDown(int n)  { cursorRow = clampRow(cursorRow + n); }
     public void moveCursorLeft(int n)  { cursorCol = clampCol(cursorCol - n); }
     public void moveCursorRight(int n) { cursorCol = clampCol(cursorCol + n); }
+
+    public void setAttributes(CellAttributes attributes) {
+        this.currentAttributes = attributes;
+    }
+
+    public CellAttributes getAttributes() {
+        return currentAttributes;
+    }
 
     protected int clampCol(int col) { return Math.max(0, Math.min(col, width - 1)); }
     protected int clampRow(int row) { return Math.max(0, Math.min(row, height - 1)); }
