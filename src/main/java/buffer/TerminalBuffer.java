@@ -9,7 +9,7 @@ import java.util.Deque;
  * The buffer is a grid of {@link Cell} objects organized into two regions:
  *
  * <ul>
- *   <li><b>Screen</b> — a fixed {@code width × height} grid of cells. This is
+ *   <li><b>Screen</b> — a {@code width × height} grid of cells. This is
  *       the visible area. All editing operations target this region.</li>
  *   <li><b>Scrollback</b> — lines pushed off the top of the screen when new
  *       content arrives at the bottom. Lines in scrollback are immutable once
@@ -38,10 +38,10 @@ import java.util.Deque;
  */
 public class TerminalBuffer {
 
-    private final int width;
-    private final int height;
+    private int width;
+    private int height;
     private final int maxScrollback;
-    private final Line[] screen;
+    private Line[] screen;
     private final Deque<Line> scrollback;  // front = oldest, back = newest
 
     private int cursorCol = 0;
@@ -271,6 +271,49 @@ public class TerminalBuffer {
 
     protected int clampCol(int col) { return Math.max(0, Math.min(col, width - 1)); }
     protected int clampRow(int row) { return Math.max(0, Math.min(row, height - 1)); }
+
+    /**
+     * Resizes the screen to {@code newWidth × newHeight}.
+     *
+     * Strategy: truncate and pad.
+     * - Lines wider than {@code newWidth} are truncated on the right.
+     * - Lines narrower than {@code newWidth} are padded with empty cells.
+     * - If {@code newHeight > height}, blank rows are added at the bottom.
+     * - If {@code newHeight < height}, rows are removed from the bottom.
+     *   Content is not re-flowed.
+     *
+     * The cursor is clamped to the new bounds after resize.
+     */
+    public void resize(int newWidth, int newHeight) {
+        if (newWidth <= 0) throw new IllegalArgumentException("newWidth must be > 0");
+        if (newHeight <= 0) throw new IllegalArgumentException("newHeight must be > 0");
+
+        Line[] newScreen = new Line[newHeight];
+        int rowsToCopy = Math.min(height, newHeight);
+
+        for (int r = 0; r < rowsToCopy; r++) {
+            newScreen[r] = resizeLine(screen[r], newWidth);
+        }
+        for (int r = rowsToCopy; r < newHeight; r++) {
+            newScreen[r] = new Line(newWidth);
+        }
+
+        this.screen = newScreen;
+        this.width  = newWidth;
+        this.height = newHeight;
+
+        cursorCol = clampCol(cursorCol);
+        cursorRow = clampRow(cursorRow);
+    }
+
+    private Line resizeLine(Line line, int newWidth) {
+        Line resized = new Line(newWidth);
+        int colsToCopy = Math.min(line.getWidth(), newWidth);
+        for (int c = 0; c < colsToCopy; c++) {
+            resized.setCell(c, line.getCell(c));
+        }
+        return resized;
+    }
 
     protected Line getScreenLine(int row) {
         if (row < 0 || row >= height) {
