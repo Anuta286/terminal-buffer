@@ -109,32 +109,51 @@ public class TerminalBuffer {
 
     /**
      * Writes {@code text} at the cursor position in overwrite mode.
-     * Each character replaces the existing cell using the current attributes.
-     * The cursor advances right after each character, wrapping to the next row
-     * at the right edge. Writing past the last row triggers a scroll.
+     * Wide characters occupy 2 columns — if a wide character would start at the
+     * last column, the cursor wraps first. The column after a wide character is
+     * set to {@link Cell#WIDE_PLACEHOLDER}.
      */
     public void write(String text) {
         if (text == null || text.isEmpty()) return;
 
         for (int i = 0; i < text.length(); i++) {
-            screen[cursorRow].setCell(cursorCol, new Cell(text.charAt(i), currentAttributes));
-            advanceCursor();
+            char ch = text.charAt(i);
+            int charWidth = CharWidth.of(ch);
+
+            if (charWidth == 2 && cursorCol == width - 1) {
+                screen[cursorRow].setCell(cursorCol, Cell.EMPTY);
+                advanceCursor(1);
+            }
+
+            screen[cursorRow].setCell(cursorCol, new Cell(ch, currentAttributes, charWidth));
+            if (charWidth == 2 && cursorCol + 1 < width) {
+                screen[cursorRow].setCell(cursorCol + 1, Cell.WIDE_PLACEHOLDER);
+            }
+            advanceCursor(charWidth);
         }
     }
 
     /**
      * Inserts {@code text} at the cursor position, shifting existing characters right.
-     * Characters pushed off the right edge of a line cascade to column 0 of the
-     * next row, preserving their original attributes. If the cascade reaches the
-     * last row, a scroll is triggered. The cursor advances as in {@link #write}.
+     * Wide characters are handled the same way as in {@link #write}.
      */
     public void insert(String text) {
         if (text == null || text.isEmpty()) return;
 
         for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            int charWidth = CharWidth.of(ch);
             int insertRow = cursorRow;
-            Cell pushed = screen[cursorRow].insertCellAt(cursorCol, new Cell(text.charAt(i), currentAttributes));
-            advanceCursor();
+
+            if (charWidth == 2 && cursorCol == width - 1) {
+                advanceCursor(1);
+            }
+
+            Cell pushed = screen[cursorRow].insertCellAt(cursorCol, new Cell(ch, currentAttributes, charWidth));
+            if (charWidth == 2 && cursorCol + 1 < width) {
+                screen[cursorRow].setCell(cursorCol + 1, Cell.WIDE_PLACEHOLDER);
+            }
+            advanceCursor(charWidth);
 
             if (!pushed.isEmpty()) {
                 int cascadeRow = insertRow + 1;
@@ -150,10 +169,9 @@ public class TerminalBuffer {
         }
     }
 
-    private void advanceCursor() {
-        if (cursorCol < width - 1) {
-            cursorCol++;
-        } else {
+    private void advanceCursor(int steps) {
+        cursorCol += steps;
+        if (cursorCol >= width) {
             cursorCol = 0;
             if (cursorRow < height - 1) {
                 cursorRow++;
