@@ -111,6 +111,25 @@ public class TerminalBuffer {
         }
     }
 
+    public void fillLine(char ch) {
+        screen[cursorRow].fill(ch, currentAttributes);
+    }
+
+    public void insertEmptyLine() {
+        scrollUp();
+    }
+
+    public void clearScreen() {
+        for (Line line : screen) {
+            line.clear();
+        }
+    }
+
+    public void clearScreenAndScrollback() {
+        clearScreen();
+        scrollback.clear();
+    }
+
     protected int clampCol(int col) { return Math.max(0, Math.min(col, width - 1)); }
     protected int clampRow(int row) { return Math.max(0, Math.min(row, height - 1)); }
 
