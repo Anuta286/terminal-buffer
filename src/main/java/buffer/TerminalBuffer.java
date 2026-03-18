@@ -117,19 +117,8 @@ public class TerminalBuffer {
         if (text == null || text.isEmpty()) return;
 
         for (int i = 0; i < text.length(); i++) {
-            char ch = text.charAt(i);
-            screen[cursorRow].setCell(cursorCol, new Cell(ch, currentAttributes));
-
-            if (cursorCol < width - 1) {
-                cursorCol++;
-            } else {
-                cursorCol = 0;
-                if (cursorRow < height - 1) {
-                    cursorRow++;
-                } else {
-                    scrollUp();
-                }
-            }
+            screen[cursorRow].setCell(cursorCol, new Cell(text.charAt(i), currentAttributes));
+            advanceCursor();
         }
     }
 
@@ -143,21 +132,9 @@ public class TerminalBuffer {
         if (text == null || text.isEmpty()) return;
 
         for (int i = 0; i < text.length(); i++) {
-            Cell newCell = new Cell(text.charAt(i), currentAttributes);
             int insertRow = cursorRow;
-
-            Cell pushed = screen[cursorRow].insertCellAt(cursorCol, newCell);
-
-            if (cursorCol < width - 1) {
-                cursorCol++;
-            } else {
-                cursorCol = 0;
-                if (cursorRow < height - 1) {
-                    cursorRow++;
-                } else {
-                    scrollUp();
-                }
-            }
+            Cell pushed = screen[cursorRow].insertCellAt(cursorCol, new Cell(text.charAt(i), currentAttributes));
+            advanceCursor();
 
             if (!pushed.isEmpty()) {
                 int cascadeRow = insertRow + 1;
@@ -169,6 +146,19 @@ public class TerminalBuffer {
                     pushed = screen[cascadeRow].insertCellAt(0, pushed);
                     cascadeRow++;
                 }
+            }
+        }
+    }
+
+    private void advanceCursor() {
+        if (cursorCol < width - 1) {
+            cursorCol++;
+        } else {
+            cursorCol = 0;
+            if (cursorRow < height - 1) {
+                cursorRow++;
+            } else {
+                scrollUp();
             }
         }
     }
