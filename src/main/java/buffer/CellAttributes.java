@@ -47,8 +47,9 @@ public final class CellAttributes {
     }
 
     public CellAttributes withStyle(Style style) {
-        Set<Style> next = EnumSet.copyOf(styles.isEmpty()
-                ? EnumSet.noneOf(Style.class) : EnumSet.copyOf(styles));
+        Set<Style> next = styles.isEmpty()
+                ? EnumSet.noneOf(Style.class)
+                : EnumSet.copyOf(styles);
         next.add(style);
         return new CellAttributes(this.foreground, this.background, next);
     }
