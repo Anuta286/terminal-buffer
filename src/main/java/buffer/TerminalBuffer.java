@@ -3,6 +3,39 @@ package buffer;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
+/**
+ * The core data structure of a terminal emulator.
+ *
+ * The buffer is a grid of {@link Cell} objects organized into two regions:
+ *
+ * <ul>
+ *   <li><b>Screen</b> — a fixed {@code width × height} grid of cells. This is
+ *       the visible area. All editing operations target this region.</li>
+ *   <li><b>Scrollback</b> — lines pushed off the top of the screen when new
+ *       content arrives at the bottom. Lines in scrollback are immutable once
+ *       added and capped at {@code maxScrollback} entries.</li>
+ * </ul>
+ *
+ * <h2>Cursor</h2>
+ * A cursor position ({@code cursorCol}, {@code cursorRow}) determines where the
+ * next character will be written. Cursor movement is always clamped to screen
+ * bounds — it never throws.
+ *
+ * <h2>Attributes</h2>
+ * A {@link CellAttributes} instance (the "current pen") is applied to every
+ * character written via {@link #write} or {@link #insert}, and to every cell
+ * filled via {@link #fillLine}. Change it with {@link #setAttributes} before
+ * writing.
+ *
+ * <h2>Logical row indexing</h2>
+ * Content access methods ({@link #getChar}, {@link #getAttrsAt},
+ * {@link #getLineText}) use a <em>logical row index</em> that spans both
+ * regions:
+ * <pre>
+ *   0 .. scrollbackSize-1          → scrollback lines (oldest first)
+ *   scrollbackSize .. total-1      → screen lines (top to bottom)
+ * </pre>
+ */
 public class TerminalBuffer {
 
     private final int width;
@@ -15,6 +48,14 @@ public class TerminalBuffer {
     private int cursorRow = 0;
     private CellAttributes currentAttributes = CellAttributes.DEFAULT;
 
+    /**
+     * Creates a new buffer with all cells blank and the cursor at (0, 0).
+     *
+     * @param width         number of columns; must be &gt; 0
+     * @param height        number of rows;    must be &gt; 0
+     * @param maxScrollback maximum number of scrollback lines to retain; 0 disables scrollback
+     * @throws IllegalArgumentException if width or height are non-positive, or maxScrollback is negative
+     */
     public TerminalBuffer(int width, int height, int maxScrollback) {
         if (width <= 0) throw new IllegalArgumentException("width must be > 0");
         if (height <= 0) throw new IllegalArgumentException("height must be > 0");
@@ -39,16 +80,25 @@ public class TerminalBuffer {
     public int getCursorCol() { return cursorCol; }
     public int getCursorRow() { return cursorRow; }
 
+    /** Moves the cursor to {@code (col, row)}, clamping to screen bounds. */
     public void setCursor(int col, int row) {
         this.cursorCol = clampCol(col);
         this.cursorRow = clampRow(row);
     }
 
+    /** Moves the cursor up by {@code n} rows, stopping at row 0. */
     public void moveCursorUp(int n)    { cursorRow = clampRow(cursorRow - n); }
+
+    /** Moves the cursor down by {@code n} rows, stopping at the last row. */
     public void moveCursorDown(int n)  { cursorRow = clampRow(cursorRow + n); }
+
+    /** Moves the cursor left by {@code n} columns, stopping at column 0. */
     public void moveCursorLeft(int n)  { cursorCol = clampCol(cursorCol - n); }
+
+    /** Moves the cursor right by {@code n} columns, stopping at the last column. */
     public void moveCursorRight(int n) { cursorCol = clampCol(cursorCol + n); }
 
+    /** Sets the attributes applied to all subsequent write and fill operations. */
     public void setAttributes(CellAttributes attributes) {
         this.currentAttributes = attributes;
     }
@@ -57,6 +107,12 @@ public class TerminalBuffer {
         return currentAttributes;
     }
 
+    /**
+     * Writes {@code text} at the cursor position in overwrite mode.
+     * Each character replaces the existing cell using the current attributes.
+     * The cursor advances right after each character, wrapping to the next row
+     * at the right edge. Writing past the last row triggers a scroll.
+     */
     public void write(String text) {
         if (text == null || text.isEmpty()) return;
 
@@ -77,6 +133,12 @@ public class TerminalBuffer {
         }
     }
 
+    /**
+     * Inserts {@code text} at the cursor position, shifting existing characters right.
+     * Characters pushed off the right edge of a line cascade to column 0 of the
+     * next row, preserving their original attributes. If the cascade reaches the
+     * last row, a scroll is triggered. The cursor advances as in {@link #write}.
+     */
     public void insert(String text) {
         if (text == null || text.isEmpty()) return;
 
@@ -111,37 +173,65 @@ public class TerminalBuffer {
         }
     }
 
+    /**
+     * Fills every cell on the cursor's current row with {@code ch}
+     * using the current attributes. Does not move the cursor.
+     */
     public void fillLine(char ch) {
         screen[cursorRow].fill(ch, currentAttributes);
     }
 
+    /**
+     * Inserts a blank line at the bottom of the screen by scrolling up.
+     * The top screen line moves into scrollback.
+     */
     public void insertEmptyLine() {
         scrollUp();
     }
 
+    /** Blanks all cells on the screen. Scrollback is not affected. */
     public void clearScreen() {
         for (Line line : screen) {
             line.clear();
         }
     }
 
+    /** Blanks all cells on the screen and removes all scrollback lines. */
     public void clearScreenAndScrollback() {
         clearScreen();
         scrollback.clear();
     }
 
+    /**
+     * Returns the character at {@code (col, logicalRow)}.
+     *
+     * @param col        column index (0-based)
+     * @param logicalRow logical row index spanning scrollback and screen
+     */
     public char getChar(int col, int logicalRow) {
         return getLine(logicalRow).getCell(col).getCharacter();
     }
 
+    /**
+     * Returns the {@link CellAttributes} at {@code (col, logicalRow)}.
+     *
+     * @param col        column index (0-based)
+     * @param logicalRow logical row index spanning scrollback and screen
+     */
     public CellAttributes getAttrsAt(int col, int logicalRow) {
         return getLine(logicalRow).getCell(col).getAttributes();
     }
 
+    /**
+     * Returns the trimmed text content of the line at {@code logicalRow}.
+     *
+     * @param logicalRow logical row index spanning scrollback and screen
+     */
     public String getLineText(int logicalRow) {
         return getLine(logicalRow).getText();
     }
 
+    /** Returns all screen rows joined by {@code '\n'}, with trailing spaces trimmed per row. */
     public String getScreenText() {
         StringBuilder sb = new StringBuilder();
         for (int r = 0; r < height; r++) {
@@ -151,6 +241,10 @@ public class TerminalBuffer {
         return sb.toString();
     }
 
+    /**
+     * Returns all scrollback lines followed by all screen rows, joined by {@code '\n'},
+     * with trailing spaces trimmed per row. Scrollback lines appear first (oldest first).
+     */
     public String getAllText() {
         StringBuilder sb = new StringBuilder();
         boolean first = true;
@@ -191,6 +285,11 @@ public class TerminalBuffer {
         }
     }
 
+    /**
+     * Pushes the top screen line into scrollback, shifts all screen rows up by one,
+     * and places a fresh blank line at the bottom. This is the only way scrollback grows.
+     * If scrollback is at capacity, the oldest entry is evicted first.
+     */
     protected void scrollUp() {
         Line departing = new Line(screen[0]);
         if (scrollback.size() == maxScrollback && maxScrollback > 0) {
