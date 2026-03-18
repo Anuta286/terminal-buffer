@@ -120,7 +120,7 @@ class WriteTest {
     void writeOnLastRowScrolls() {
         // Fill all 5 rows then write one more character
         buf.setCursor(0, 0);
-        buf.write(Testutils.repeatString("A", 50)); // fills entire screen, cursor wraps and scrolls
+        buf.write(TestUtils.repeatString("A", 50)); // fills entire screen, cursor wraps and scrolls
         assertEquals(1, buf.getScrollbackSize()); // one line scrolled off
     }
 
@@ -134,7 +134,7 @@ class WriteTest {
 
         // Now force a scroll by filling up to and past the last row
         buf.setCursor(0, 4);
-        buf.write(Testutils.repeatString("A", 10)); // fills last row, triggers scroll
+        buf.write(TestUtils.repeatString("A", 10)); // fills last row, triggers scroll
 
         // "FIRST" should now be in scrollback, "SECOND" should be on screen row 0
         assertEquals("SECOND", buf.getScreenLine(0).getText());
@@ -148,7 +148,7 @@ class WriteTest {
         // Each full line write followed by a wrap triggers a scroll
         for (int i = 0; i < 10; i++) {
             small.setCursor(0, 1);
-            small.write(Testutils.repeatString("A", 10)); // fills last row, scrolls
+            small.write(TestUtils.repeatString("A", 10)); // fills last row, scrolls
         }
         assertEquals(3, small.getScrollbackSize());
     }

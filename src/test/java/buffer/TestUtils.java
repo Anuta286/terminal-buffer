@@ -3,7 +3,7 @@ package buffer;
 /**
  * A utility class for test purposes.
  */
-public final class Testutils {
+public final class TestUtils {
 
     public static String repeatString(String str, int count) {
         if (count <= 0) return "";

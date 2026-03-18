@@ -77,6 +77,40 @@ public class TerminalBuffer {
         }
     }
 
+    public void insert(String text) {
+        if (text == null || text.isEmpty()) return;
+
+        for (int i = 0; i < text.length(); i++) {
+            Cell newCell = new Cell(text.charAt(i), currentAttributes);
+            int insertRow = cursorRow;
+
+            Cell pushed = screen[cursorRow].insertCellAt(cursorCol, newCell);
+
+            if (cursorCol < width - 1) {
+                cursorCol++;
+            } else {
+                cursorCol = 0;
+                if (cursorRow < height - 1) {
+                    cursorRow++;
+                } else {
+                    scrollUp();
+                }
+            }
+
+            if (!pushed.isEmpty()) {
+                int cascadeRow = insertRow + 1;
+                while (!pushed.isEmpty()) {
+                    if (cascadeRow >= height) {
+                        scrollUp();
+                        cascadeRow = height - 1;
+                    }
+                    pushed = screen[cascadeRow].insertCellAt(0, pushed);
+                    cascadeRow++;
+                }
+            }
+        }
+    }
+
     protected int clampCol(int col) { return Math.max(0, Math.min(col, width - 1)); }
     protected int clampRow(int row) { return Math.max(0, Math.min(row, height - 1)); }
 
