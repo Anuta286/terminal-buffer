@@ -130,6 +130,43 @@ public class TerminalBuffer {
         scrollback.clear();
     }
 
+    public char getChar(int col, int logicalRow) {
+        return getLine(logicalRow).getCell(col).getCharacter();
+    }
+
+    public CellAttributes getAttrsAt(int col, int logicalRow) {
+        return getLine(logicalRow).getCell(col).getAttributes();
+    }
+
+    public String getLineText(int logicalRow) {
+        return getLine(logicalRow).getText();
+    }
+
+    public String getScreenText() {
+        StringBuilder sb = new StringBuilder();
+        for (int r = 0; r < height; r++) {
+            if (r > 0) sb.append('\n');
+            sb.append(screen[r].getText());
+        }
+        return sb.toString();
+    }
+
+    public String getAllText() {
+        StringBuilder sb = new StringBuilder();
+        boolean first = true;
+        for (Line line : scrollback) {
+            if (!first) sb.append('\n');
+            sb.append(line.getText());
+            first = false;
+        }
+        for (int r = 0; r < height; r++) {
+            if (!first) sb.append('\n');
+            sb.append(screen[r].getText());
+            first = false;
+        }
+        return sb.toString();
+    }
+
     protected int clampCol(int col) { return Math.max(0, Math.min(col, width - 1)); }
     protected int clampRow(int row) { return Math.max(0, Math.min(row, height - 1)); }
 
