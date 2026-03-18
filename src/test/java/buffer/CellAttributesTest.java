@@ -179,4 +179,78 @@ public class CellAttributesTest {
         assertTrue(attributes.getStyles().contains(Style.ITALIC));
         assertTrue(attributes.getStyles().contains(Style.UNDERLINE));
     }
+
+    @Test
+    void testHasStyle() {
+        CellAttributes attrs = new CellAttributes(Color.RED, Color.WHITE, EnumSet.of(Style.BOLD, Style.ITALIC));
+
+        assertTrue(attrs.hasStyle(Style.BOLD));
+        assertTrue(attrs.hasStyle(Style.ITALIC));
+        assertFalse(attrs.hasStyle(Style.UNDERLINE));
+    }
+
+    @Test
+    void testHasStyle_EmptyStyles() {
+        CellAttributes attrs = CellAttributes.DEFAULT;
+
+        assertFalse(attrs.hasStyle(Style.BOLD));
+    }
+
+    @Test
+    void testWithForeground() {
+        CellAttributes original = CellAttributes.DEFAULT;
+        CellAttributes modified = original.withForeground(Color.RED);
+
+        assertEquals(Color.RED, modified.getForeground());
+        assertEquals(original.getBackground(), modified.getBackground());
+        assertEquals(original.getStyles(), modified.getStyles());
+    }
+
+    @Test
+    void testWithBackground() {
+        CellAttributes original = CellAttributes.DEFAULT;
+        CellAttributes modified = original.withBackground(Color.BLUE);
+
+        assertEquals(original.getForeground(), modified.getForeground());
+        assertEquals(Color.BLUE, modified.getBackground());
+        assertEquals(original.getStyles(), modified.getStyles());
+    }
+
+    @Test
+    void testWithStyle() {
+        CellAttributes original = CellAttributes.DEFAULT;
+        CellAttributes modified = original.withStyle(Style.BOLD);
+
+        assertEquals(original.getForeground(), modified.getForeground());
+        assertEquals(original.getBackground(), modified.getBackground());
+        assertTrue(modified.hasStyle(Style.BOLD));
+        assertFalse(original.hasStyle(Style.BOLD)); // Original unchanged
+    }
+
+    @Test
+    void testWithStyle_AddToExisting() {
+        CellAttributes original = new CellAttributes(Color.RED, Color.WHITE, EnumSet.of(Style.BOLD));
+        CellAttributes modified = original.withStyle(Style.ITALIC);
+
+        assertTrue(modified.hasStyle(Style.BOLD));
+        assertTrue(modified.hasStyle(Style.ITALIC));
+    }
+
+    @Test
+    void testWithoutStyle() {
+        CellAttributes original = new CellAttributes(Color.RED, Color.WHITE, EnumSet.of(Style.BOLD, Style.ITALIC));
+        CellAttributes modified = original.withoutStyle(Style.BOLD);
+
+        assertFalse(modified.hasStyle(Style.BOLD));
+        assertTrue(modified.hasStyle(Style.ITALIC));
+        assertTrue(original.hasStyle(Style.BOLD)); // Original unchanged
+    }
+
+    @Test
+    void testWithoutStyle_NotPresent_ReturnsSameInstance() {
+        CellAttributes original = CellAttributes.DEFAULT;
+        CellAttributes result = original.withoutStyle(Style.BOLD);
+
+        assertSame(original, result);
+    }
 }

@@ -31,6 +31,14 @@ public final class Cell {
         return this.equals(EMPTY);
     }
 
+    public Cell withCharacter(char c) {
+        return new Cell(c, this.attributes);
+    }
+
+    public Cell withAttributes(CellAttributes attrs) {
+        return new Cell(this.character, attrs);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

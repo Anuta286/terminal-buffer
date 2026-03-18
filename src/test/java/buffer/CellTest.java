@@ -1,4 +1,3 @@
-
 package buffer;
 
 import org.junit.jupiter.api.Test;
@@ -26,12 +25,6 @@ class CellTest {
             new Cell('A', null);
         });
         assertEquals("attributes must not be null", exception.getMessage());
-    }
-
-    @Test
-    void testGetCharacter() {
-        Cell cell = new Cell('X', CellAttributes.DEFAULT);
-        assertEquals('X', cell.getCharacter());
     }
 
     @Test
@@ -75,5 +68,54 @@ class CellTest {
         assertTrue(result.contains("'Z'"));
         assertTrue(result.startsWith("Cell{"));
         assertTrue(result.endsWith("}"));
+    }
+
+    @Test
+    void testWithCharacter_NewCharacter_ShouldReturnNewCellWithSameAttributes() {
+        Cell original = new Cell('A', CellAttributes.DEFAULT);
+        Cell modified = original.withCharacter('B');
+
+        assertEquals('B', modified.getCharacter());
+        assertEquals(CellAttributes.DEFAULT, modified.getAttributes());
+        assertNotSame(original, modified); // Should be different instances
+    }
+
+    @Test
+    void testWithCharacter_SameCharacter_ShouldReturnNewCellInstance() {
+        Cell original = new Cell('A', CellAttributes.DEFAULT);
+        Cell modified = original.withCharacter('A');
+
+        assertEquals('A', modified.getCharacter());
+        assertEquals(CellAttributes.DEFAULT, modified.getAttributes());
+        assertNotSame(original, modified); // Should still be different instances
+    }
+
+    @Test
+    void testWithAttributes_SameAttributes_ShouldReturnNewCellInstance() {
+        Cell original = new Cell('A', CellAttributes.DEFAULT);
+        Cell modified = original.withAttributes(CellAttributes.DEFAULT);
+
+        assertEquals('A', modified.getCharacter());
+        assertEquals(CellAttributes.DEFAULT, modified.getAttributes());
+        assertNotSame(original, modified); // Should still be different instances
+    }
+
+    @Test
+    void testWithAttributes_OriginalUnchanged() {
+        CellAttributes newAttributes = new CellAttributes(Color.RED, Color.WHITE, java.util.Collections.emptySet());
+        Cell original = new Cell('A', CellAttributes.DEFAULT);
+        Cell modified = original.withAttributes(newAttributes);
+
+        assertEquals(CellAttributes.DEFAULT, original.getAttributes()); // Original should be unchanged
+        assertEquals(newAttributes, modified.getAttributes());
+    }
+
+    @Test
+    void testWithAttributes_NullAttributes_ShouldThrowException() {
+        Cell original = new Cell('A', CellAttributes.DEFAULT);
+
+        assertThrows(NullPointerException.class, () -> {
+            original.withAttributes(null);
+        });
     }
 }

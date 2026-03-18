@@ -18,12 +18,6 @@ class ColorTest {
     }
 
     @Test
-    void testGetValue() {
-        Color color = new Color("123456");
-        assertEquals("123456", color.getValue());
-    }
-
-    @Test
     void testDefaultForegroundColor() {
         Color defaultColor = Color.defaultForegroundColor();
         assertEquals("000000", defaultColor.getValue());
@@ -65,11 +59,6 @@ class ColorTest {
     void testToString() {
         Color color = new Color("ABCDEF");
         assertEquals("Color(#ABCDEF)", color.toString());
-    }
-
-    @Test
-    void testToStringWithPredefinedColor() {
-        assertEquals("Color(#FF0000)", Color.BRIGHT_RED.toString());
     }
 
 

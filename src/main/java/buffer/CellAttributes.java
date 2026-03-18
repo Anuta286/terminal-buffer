@@ -36,6 +36,30 @@ public final class CellAttributes {
     public Color getBackground() { return background; }
     public Set<Style> getStyles() { return styles; }
 
+    public boolean hasStyle(Style style) { return styles.contains(style); }
+
+    public CellAttributes withForeground(Color fg) {
+        return new CellAttributes(fg, this.background, this.styles);
+    }
+
+    public CellAttributes withBackground(Color bg) {
+        return new CellAttributes(this.foreground, bg, this.styles);
+    }
+
+    public CellAttributes withStyle(Style style) {
+        Set<Style> next = EnumSet.copyOf(styles.isEmpty()
+                ? EnumSet.noneOf(Style.class) : EnumSet.copyOf(styles));
+        next.add(style);
+        return new CellAttributes(this.foreground, this.background, next);
+    }
+
+    public CellAttributes withoutStyle(Style style) {
+        if (!styles.contains(style)) return this;
+        Set<Style> next = EnumSet.copyOf(EnumSet.copyOf(styles));
+        next.remove(style);
+        return new CellAttributes(this.foreground, this.background, next);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
