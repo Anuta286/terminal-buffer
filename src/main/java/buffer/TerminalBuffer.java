@@ -9,7 +9,7 @@ public class TerminalBuffer {
     private final int height;
     private final int maxScrollback;
     private final Line[] screen;
-    private final Deque<Line> scrollback;
+    private final Deque<Line> scrollback;  // front = oldest, back = newest
 
     private int cursorCol = 0;
     private int cursorRow = 0;
@@ -55,6 +55,26 @@ public class TerminalBuffer {
 
     public CellAttributes getAttributes() {
         return currentAttributes;
+    }
+
+    public void write(String text) {
+        if (text == null || text.isEmpty()) return;
+
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            screen[cursorRow].setCell(cursorCol, new Cell(ch, currentAttributes));
+
+            if (cursorCol < width - 1) {
+                cursorCol++;
+            } else {
+                cursorCol = 0;
+                if (cursorRow < height - 1) {
+                    cursorRow++;
+                } else {
+                    scrollUp();
+                }
+            }
+        }
     }
 
     protected int clampCol(int col) { return Math.max(0, Math.min(col, width - 1)); }
