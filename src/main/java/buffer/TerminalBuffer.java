@@ -11,6 +11,9 @@ public class TerminalBuffer {
     private final Line[] screen;
     private final Deque<Line> scrollback;
 
+    private int cursorCol = 0;
+    private int cursorRow = 0;
+
     public TerminalBuffer(int width, int height, int maxScrollback) {
         if (width <= 0) throw new IllegalArgumentException("width must be > 0");
         if (height <= 0) throw new IllegalArgumentException("height must be > 0");
@@ -31,6 +34,22 @@ public class TerminalBuffer {
     public int getHeight()         { return height; }
     public int getMaxScrollback()  { return maxScrollback; }
     public int getScrollbackSize() { return scrollback.size(); }
+
+    public int getCursorCol() { return cursorCol; }
+    public int getCursorRow() { return cursorRow; }
+
+    public void setCursor(int col, int row) {
+        this.cursorCol = clampCol(col);
+        this.cursorRow = clampRow(row);
+    }
+
+    public void moveCursorUp(int n)    { cursorRow = clampRow(cursorRow - n); }
+    public void moveCursorDown(int n)  { cursorRow = clampRow(cursorRow + n); }
+    public void moveCursorLeft(int n)  { cursorCol = clampCol(cursorCol - n); }
+    public void moveCursorRight(int n) { cursorCol = clampCol(cursorCol + n); }
+
+    protected int clampCol(int col) { return Math.max(0, Math.min(col, width - 1)); }
+    protected int clampRow(int row) { return Math.max(0, Math.min(row, height - 1)); }
 
     protected Line getScreenLine(int row) {
         if (row < 0 || row >= height) {
