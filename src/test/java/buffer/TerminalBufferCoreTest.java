@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("TerminalBuffer construction and scrolling")
-class TerminalBufferTest {
+class TerminalBufferCoreTest {
 
     @Test
     @DisplayName("Buffer is initialized with the correct dimensions")
